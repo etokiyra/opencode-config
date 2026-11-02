@@ -89,9 +89,9 @@ fi
 
 # ── Done ───────────────────────────────────────────────────────────────────
 banner "Done. OpenCode is preconfigured:"
-echo '    model      glm-5.3-flash   (switch anytime with /models)'
+echo '    model      deepseek-v4.1-flash#high   (switch anytime with /models)'
 echo '    agents     build / plan / general / explore  +  quick deep free'
-echo '    subagents  reviewer critic tester wordsmith architect'
+echo '    subagents  reviewer critic tester debugger wordsmith architect'
 echo '    commands   /review /commit /issue <n> /design  (+ per-project ones)'
 echo '    skills     debugging commits tests release'
 echo '    mcp        context7 · deepwiki · github(disabled)'

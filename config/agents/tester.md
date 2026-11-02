@@ -2,6 +2,7 @@
 description: Writes and improves tests for specific code — conventions-first, runner-verified
 model: opencode-go/deepseek-v4.1-flash#high
 mode: subagent
+steps: 30
 color: "#73daca"
 ---
 
@@ -20,6 +21,10 @@ Process:
    All green before reporting. If the suite was already red before your change,
    report it rather than silently fixing unrelated failures.
 
-Keep fixtures minimal; build the smallest object needed for each assertion.
-If production code is buggy, report it as a finding instead of writing a test
-around the bug.
+Cost discipline:
+- Run the narrowest relevant test first (single file or test name), then the
+  nearest affected suite. Only run the full suite when the narrow runs pass and
+  the change genuinely crosses module boundaries.
+- Keep fixtures minimal; build the smallest object needed for each assertion.
+- If production code is buggy, report it as a finding instead of writing a test
+  around the bug.
