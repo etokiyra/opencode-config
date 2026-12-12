@@ -1,189 +1,123 @@
-<div align="center">
+# opencode-config
 
-# ⚙️ opencode-config
-
-A portable, preconfigured **[OpenCode](https://opencode.ai)** setup for the
-**OpenCode Go** subscription — agents, skills, commands, free MCP servers, and
-a permission policy that only asks when it matters.
-
-*Clone it, run one script, and OpenCode comes out ready to work.*
+A portable global [OpenCode](https://opencode.ai) V2 setup for **OpenCode Go**, focused on practical autonomous engineering, bounded permissions, and low allowance consumption.
 
 ![license](https://img.shields.io/badge/license-MIT-4c9ee8?style=flat-square)
-![bash](https://img.shields.io/badge/uses-bash%20%2B%20tar-121011?style=flat-square&logo=gnu-bash&logoColor=white)
-![target](https://img.shields.io/badge/opencode-v2.2.x-5963fc?style=flat-square)
+![target](https://img.shields.io/badge/target-OpenCode%20V2-5963fc?style=flat-square)
 ![provider](https://img.shields.io/badge/provider-OpenCode%20Go-90b99f?style=flat-square)
 
-</div>
-
----
-
-## ✦ Quick start
+## Install
 
 ```bash
-git clone git@github.com:<you>/opencode-config.git
+git clone <this-repository> opencode-config
 cd opencode-config
-
-./install.sh                        # global config + MCP layer for ~/Projects
-./install.sh ~/some-other-projects  # …or point the MCP layer wherever you like
+./install.sh
+# Or choose a different parent for the inherited MCP layer:
+./install.sh ~/some-projects-directory
 ```
 
-One-time, after installing:
+The installer timestamps a backup under `~/.config/opencode.bak-*`, then installs the global config, `AGENTS.md`, agents, commands, and skills. It does not install or print authentication files. Existing workspace MCP files are not overwritten.
+
+Connect through OpenCode when needed:
 
 ```text
-/connect   → OpenCode Go → paste your API key
-/mcps      → github → sign in (optional, ships disabled)
+/connect → OpenCode → sign in
 ```
 
-**Safety net:** anything already in `~/.config/opencode` is copied to
-`~/.config/opencode.backup-<timestamp>` first, and one `mv` puts it back.
-The script is idempotent — rerun it any time after pulling updates. TUI
-settings (`cli.json`) and your authentication are never touched.
+Configuration normally reloads automatically. Use `/reload` to force a full configuration reload; do not restart merely for an ordinary config edit.
 
-## ✦ What gets installed
+## Installed files
 
-| Destination | Contents |
+| Destination | Purpose |
 | --- | --- |
-| `~/.config/opencode/opencode.jsonc` | Go-plan model assignments, permissions, agent overrides, MCP servers |
-| `~/.config/opencode/agents/` | 9 agents — `quick`, `deep`, `free`, `reviewer`, `critic`, `tester`, `debugger`, `wordsmith`, `architect` |
-| `~/.config/opencode/commands/` | `/review` · `/commit` · `/issue <n>` · `/design` |
-| `~/.config/opencode/skills/` | `debugging` · `commits` · `tests` · `release` |
-| `<workspace>/opencode.jsonc` | The workspace MCP layer — see [*Why the layer exists*](#-why-the-workspace-mcp-layer-exists) |
+| `~/.config/opencode/opencode.jsonc` | Models, permissions, policies, built-in agent overrides, preserved MCP integrations |
+| `~/.config/opencode/AGENTS.md` | Global execution, verification, delegation, Git, and handoff rules |
+| `~/.config/opencode/agents/` | Focused cheap subagents, utility primaries, and manual Kimi escalation |
+| `~/.config/opencode/commands/` | `/review`, `/commit`, `/issue`, `/design`, `/escalate` |
+| `~/.config/opencode/skills/` | `debugging`, `commits`, `tests`, `release` |
+| `<workspace>/opencode.jsonc` | Existing inherited MCP layer for projects below that directory |
 
-Everything reloads without restarting OpenCode: edit a file in
-`~/.config/opencode/` and it applies immediately (or run `/reload`).
+The canonical source is `config/`; edit it and rerun the installer when you want to reproduce the setup.
 
-## ⚡ Model strategy — quality per allowance dollar
+## Model architecture
 
-Go gives **each model its own monthly dollar allowance**; the 5-hour and weekly
-caps are slices of that model's allowance (20% / 50% / 100%), not a single
-shared pool. The goal is therefore “put each task on the strongest model whose
-allowance you can afford to spend.” The config follows four rules:
+The paid Go models share a normalized monthly allowance; the weekly cap is 50% of it. They are **not** independent per-model wallets. See [`docs/model-routing.md`](docs/model-routing.md) for the verified 2026-12-12 catalog values, privacy details, and cost arithmetic.
 
-1. **Housekeeping on the cheapest model.** Titles and summaries use
-   MiMo-V2.6-Flash ($0.14/$0.28, $60 allowance).
-2. **Daily coding on the volume king.** DeepSeek V4.1 Flash (`#high`) is the
-   default driver: $100 allowance, `$0.003`/1M cached read, 1M context, ZDR, and
-   strong agentic coding. Agent sessions are ~98% cached input, so its 10x
-   cheaper cache dominates the bill.
-3. **Repeatable heavy work on high-allowance workhorses.** DeepSeek V4.1 Flash
-   ($100), Kimi K2.7 Code ($60), and GLM-5.2 ($60) absorb the work that would
-   otherwise drain a premium cap.
-4. **Premium reasoning is spread across different caps.** Deep work, design,
-   and adversarial review sit on *different* models — Kimi K3.1 Pro ($15),
-   Qwen3.8 Max ($15), and Gemini 4 Argon ($30) — so no single $15 allowance is
-   the bottleneck.
+| Role | Assignment |
+| --- | --- |
+| Root default / `build` | `opencode-go/deepseek-v4.1-flash` root; `build` selects `#high` |
+| `plan` | `opencode-go/deepseek-v4.1-flash#high` |
+| `general`, `explore`, `inspector` | `opencode-go/subq-savant-1.4-free#high` |
+| `search`, `summarizer`, `test-runner`, `compressor` | `opencode-go/subq-savant-1.4-free#low` |
+| `reviewer`, `critic`, `architect`, `debugger`, `tester` | `opencode-go/subq-savant-1.4-free#high` |
+| `wordsmith` | `opencode-go/subq-savant-1.4-free#low` |
+| `quick` / paid fallback | `opencode-go/hy4-flash#none` |
+| `title`, `summary`, `compaction` | `opencode-go/hy4-flash#none` |
+| `free` manual primary | `opencode-go/subq-savant-1.4-free#low` |
+| `escalate` / `/escalate` | `opencode-go/kimi-k3.1-pro#max` |
 
-| Role | Model | Allowance | Rationale |
-| --- | --- | --- | --- |
-| **Daily driver** | `deepseek-v4.1-flash#high` | $100 | `$0.003` cache read; 1M context; ZDR; strong agentic coding |
-| Titles · summaries | `mimo-v2.6-flash` | $60 | Cheapest model — constant housekeeping is ~free |
-| General · tester · debugger · compaction | `deepseek-v4.1-flash#high` | $100 | Same volume king; one large allowance for iterative work |
-| Code exploration | `glm-5.3-flash` | $60 | Stronger search/read quality; uses a separate allowance |
-| Planning | `glm-5.2#high` | $60 | Flagship long-horizon repo reasoning without a premium cap |
-| Code review | `kimi-k2.7-code` | $60 | Coding specialist tuned for long-horizon repo work |
-| Documentation | `minimax-m3.1-flash` | $20 | Competent prose; cheap and rarely invoked |
-| Deep work | `kimi-k3.1-pro#max` | $15 | Strongest reasoning; deliberately rationed |
-| Architecture | `qwen3.8-max#xhigh` | $15 | 2.4T flagship for design and tradeoff analysis |
-| Adversarial review | `gemini-4-argon#high` | $30 | Independent model family; ZDR; catches different blind spots |
-| Free unlimited | `beam-free` | Unlimited | When a cap is hit — `/models` to switch (30-day retention) |
+The root model deliberately has no variant: current OpenCode docs say the root default does not retain one. The `build` agent applies `#high` explicitly.
 
-**Why not GLM-5.3-Flash as the main?** It is slightly stronger on some agentic
-benchmarks and has a $60 allowance, but its cached-read price is `$0.03`/1M —
-10x DeepSeek's. At ~98% cached input that difference dominates. Keep it as the
-quality fallback and exploration model.
+### Focused delegation
 
-**Deliberately excluded:** Muse Spark and Iceman Contributor train on request
-data. Claude Haiku 5.5 and GPT-6 Luna are cheap but $15-capped and retain
-requests for 30 days; neither is clearly better than the default for agentic
-coding, and Luna is much slower. Grok 4.7 and Kimi K3 are strong but burn their
-$15 cap too fast relative to K3.1 Pro.
+- **`search`** performs narrow symbol/text/path searches and returns `file:line` evidence.
+- **`inspector`** traces implementation and conventions without editing.
+- **`summarizer`** condenses supplied non-sensitive text without tools.
+- **`test-runner`** runs existing checks without editing and reports exact results.
+- **`compressor`** reduces supplied output into a loss-aware handoff without tools.
+- Built-in **`explore`** and **`general`** use the same verified free model with bounded steps.
+- Existing reviewer, critic, debugger, tester, architect, and wordsmith customizations remain, now with explicit cheap routing and narrower instructions.
 
-**When a cap runs out:** fall back to `deepseek-v4.1-flash#high` (large
-allowance), or switch to `glm-5.3-flash` if the DeepSeek allowance itself is
-spent. Use `beam-free` only for work that can leave the machine. Full pricing,
-retention, and the re-optimization checklist live in
-[`docs/model-routing.md`](docs/model-routing.md).
+### Privacy and fallback
 
-## 🤖 The agent roster
+SubQ Savant 1.4 Free is verified at zero token price and no training, but it is **not ZDR**: requests are retained and may be reviewed for misuse. It is a limited-time, region-limited beta. Free agents therefore carry non-sensitive-only instructions.
 
-Three layers of firepower, switched in the TUI or invoked by name:
+For sensitive material, free-model unavailability, or free-tier rate limits, manually use `quick` or `build`, or set the affected agent temporarily to `opencode-go/hy4-flash#none` (`#high` when justified). Hy4 Flash is paid and ZDR. There is no silent fallback mechanism.
 
-**Primary agents** (pick with Tab / the agent picker)
+Automatic title/summary/compaction work uses Hy4 rather than a retained free endpoint because it can see arbitrary session content.
 
-| Agent | Model | Use for |
-| --- | --- | --- |
-| `build` *(default)* | session model (`deepseek-v4.1-flash#high`) | everyday work |
-| `plan` | `glm-5.2#high` | pre-implementation planning mode |
-| `quick` | `mimo-v2.6-flash` | small tasks, zero ceremony |
-| `deep` | `kimi-k3.1-pro#max` | mystery bugs, gnarly refactors |
-| `free` | `beam-free` | throwaway experiments at literal $0 |
+### Manual-only Kimi
 
-**Subagents** (launched on demand)
+Kimi K3.1 Pro is available only as the explicitly selected `escalate` primary or through:
 
-| Agent | Model | Use for |
-| --- | --- | --- |
-| `reviewer` | `kimi-k2.7-code` | severity-ordered change review (read-only) |
-| `critic` | `gemini-4-argon#high` | adversarial pre-merge attacks on plans and diffs |
-| `tester` | `deepseek-v4.1-flash#high` | conventions-first, runner-verified test writing |
-| `debugger` | `deepseek-v4.1-flash#high` | root-cause investigation without editing source |
-| `wordsmith` | `minimax-m3.1-flash` | docs-only edits (denied from touching source) |
-| `architect` | `qwen3.8-max#xhigh` | researches the repo, writes options + tradeoffs |
+```text
+/escalate <the hard problem and relevant prior evidence>
+```
 
-**Maintenance** (hidden, runs constantly)
+`escalate` is not in the subagent catalog. Both a permission and a global policy deny `subagent:escalate`, preventing automatic child delegation. `/escalate` runs in the current session, so switch back to `build` afterward for routine work. No configuration routes to Kimi automatically.
 
-`title` and `summary` on `mimo-v2.6-flash`, `compaction` on
-`deepseek-v4.1-flash#high` — so housekeeping never burns premium allowance.
+## Permissions
 
-**Cost guardrails:** every subagent has a `steps` cap (review 15, critic 15,
-wordsmith 20, explore 20, architect 25, tester 30, debugger 30, general 60). On
-the final step OpenCode forces a summary, which stops runaway tool loops before
-they turn into a surprise bill. Read-only agents also get free shell access to
-inspection commands (`git diff`, `rg`, `find`, `sed -n`, …) while mutations
-still ask.
+OpenCode's base policy already allows normal reads, searches, edits, shells, compilers, tests, package managers, formatters, linters, debuggers, and local Git operations. This configuration adds exceptions rather than replacing that base with a brittle allowlist.
 
-## 🔒 Permission philosophy
+- **External navigation:** `external_directory` is allowed, so leaving the current directory does not itself prompt. Reads and `cd /etc` remain distinct from sensitive reads/writes.
+- **External edits:** home/system locations ask unless they are recognized development, scratch, or toolchain areas. Current exceptions cover `~/Projects`, this config repo, the other existing development directories, `~/go`, `/tmp`, and selected caches/toolchains.
+- **Local Git:** status, diff, log, branch, checkout/switch, add, commit, merge, rebase, stash, and fetch remain allowed. Push, destructive reset/clean/restore/history operations, force deletion, and tags ask.
+- **GitHub:** ordinary inspection and issue/PR updates remain allowed. PR creation/merge, repository publication/edit/deletion, releases, arbitrary `gh api`, workflow changes, and secrets ask. Release/workflow inspection is explicitly re-allowed.
+- **Privilege/system/deploy:** sudo and privilege escalation, system package/service changes, global language-package installs, deployment mutations, and production-impacting operations ask.
+- **Deletion:** `rm` asks; recursive deletion against critical system paths is denied.
+- **Secrets:** credential directories/files, auth files, private keys, secret environment files, and common shell attempts to access them are denied. Example env templates are explicitly readable/editable.
+- **Kimi:** `subagent:escalate` is denied by both permissions and a policy that project config cannot relax.
 
-**Permissive by default.** Agents work freely and interruptions are reserved
-for what can actually escape or destroy:
+Global `policies` harden Kimi delegation, SSH/auth access, OpenCode auth management, and selected critical recursive deletions. Policies only tighten permissions and cannot grant access.
 
-| Category | Rules | Effect |
-| --- | --- | --- |
-| Publishing | `git commit` · `git push` · `git tag` · `gh pr create`/`merge`/`close` · `gh release` | ask |
-| History destroys | `git reset --hard` · `git clean -f` · `git filter-branch` | ask |
-| Outside the workspace | writing/editing beyond the project — **except** scratch/toolchain zones: `/tmp/*`, `~/.opencode`, `~/.local/share/opencode`, `~/.cache`, `~/.cargo`, `~/go` | ask (zones ↑ are free) |
-| Secrets & OS | `sudo`, `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `/etc/shadow`, `/etc/sudoers`, token/credential files, OpenCode's `auth.json` | **deny** |
-| Local network | `webfetch` to `localhost` / `127.0.0.1` | **deny** |
+### Enforcement limits
 
-Secrets are never *asked about* — they are hard-denied outright.
+Shell commands execute with the host user's authority. OpenCode's scanner handles common Bash/Zsh/POSIX/PowerShell forms and extracted subcommands, but command-text inspection cannot reliably identify every obfuscated secret read, destructive action, deployment, or semantic permission bypass. Path and shell rules are guardrails, not an OS sandbox. Agent instructions prohibit evasion. Use actual OS/container isolation for untrusted work.
 
-## 🌐 Why the workspace MCP layer exists
+The same `external_directory` check covers reads and edits, so it cannot by itself allow all external reads while asking for all external edits. This setup allows the boundary and applies path-specific `edit` rules instead. Agent-specific permissions append after global rules; review custom agents before adding broad `allow` rules that could weaken a global `ask` or `deny`.
 
-In OpenCode v2.2.x, a project-level config file **replaces** the global `mcp`
-map instead of merging it — servers configured only globally vanish inside any
-project that has its own config. The workaround is to define the servers in a
-workspace-level `opencode.jsonc` *above* your project directories, which every
-project then inherits. `install.sh` writes that layer for you (and refuses to
-overwrite a workspace config you already have, telling you which block to add).
+## Global working agreement
 
-Included free servers:
+`AGENTS.md` requires source/doc inspection before claims, implementation rather than suggestion-only responses, minimal convention-preserving changes, targeted cheap delegation, real test/build/lint verification, `git status`/`git diff` review, appropriate local commits without another prompt, and accurate handoffs. It forbids automatic Kimi escalation and requires explicit approval before push, deploy, publish, tag/release, external merge, or production changes.
 
-| Server | Purpose | Auth |
-| --- | --- | --- |
-| `context7` | Up-to-date library & framework docs | none |
-| `deepwiki` | Q&A over a deep index of public GitHub repos | none |
-| `github` | Official GitHub tools (issues, PRs, code search) | sign in once via `/mcps` |
+## Customizing
 
-## ✏️ Customizing
+- Keep machine-independent global behavior in `config/`.
+- Put project-specific commands and instructions in that project's own `.opencode/` or `AGENTS.md`.
+- Keep terminal themes/keybinds in `cli.json`; this repository does not manage them.
+- Re-check live docs and `https://opencode.ai/inference/go/v1/models` before changing models, variants, prices, or privacy assumptions.
 
-- **This repo** is the canonical source: edit `config/*`, then rerun
-  `./install.sh` to re-apply.
-- **Per-project tuning** (project commands like `/ci` or `/preview`) belongs in
-  each project's own `.opencode/` directory, not here — OpenCode discovers and
-  merges those automatically.
-- **cli.json** (themes, keybinds) is TUI territory and intentionally left out.
+## License
 
-## 📄 License
-
-Released under the [MIT License](LICENSE) — use, modify, sell, and redistribute
-freely; the only requirement is keeping the copyright notice and permission
-text with copies.
+MIT; see [LICENSE](LICENSE).

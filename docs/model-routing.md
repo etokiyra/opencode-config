@@ -1,112 +1,76 @@
 # Model routing on OpenCode Go
 
-Reference for the assignments in `config/opencode.jsonc` and `config/agents/`.
-Prices and allowances are the **Go plan** values published at
-<https://opencode.ai/v2/docs/console/go> and captured on **2026-11-02**. The
-lineup changes often — re-check the source before re-optimizing.
+Verified on **2026-12-12** against:
 
-## The key idea
+- <https://opencode.ai/docs/console/go/>
+- <https://opencode.ai/docs/console/api/models/>
+- <https://opencode.ai/inference/go/v1/models>
 
-Go charges each model against its **own monthly dollar allowance**. The
-5-hour and weekly caps are **slices of that model's monthly allowance** (20% and
-50%), not a separate shared pool — so a $100 model gives $20 per 5 hours and $50
-per week. A model with a large allowance and cheap tokens can absorb far more
-work than a $15 premium model, even when its sticker price is higher. Route by
-*quality per allowance dollar*, not by the cheapest headline token price.
+The catalog changes over time. Re-check those sources before changing assignments.
 
-Second rule: **spread premium work across different caps.** Four roles on one
-$15 model share one $15 budget. The same four roles on four different premium
-models get four separate budgets and better family diversity.
+## Allowance model
 
-Third rule: **cached input dominates agentic bills.** Long coding sessions are
-usually ~95–99% cached input. A `$0.003`/1M cached-read price (DeepSeek V4.1
-Flash) is 10x cheaper than `$0.03`/1M (GLM-5.3-Flash) on the same session, which
-is why the default driver is DeepSeek.
+Paid Go models share one normalized allowance. The 5-hour window is 20% of the monthly allowance, the weekly window is 50% (reset Monday at 00:00 UTC), and the monthly window resets with the billing cycle. Switching paid models does not create independent pools.
 
-## Prices and allowances
+Each model has a `go.monthly_usage.go` value. Usage on that model is normalized by that value:
 
-All prices are USD per 1M tokens. “Allowance” is the Go-plan monthly limit for
-that model. Request estimates are the official typical-agent estimates.
+```text
+monthly allowance consumed = request cost / model monthly_usage.go
+weekly allowance consumed  = 2 × monthly allowance consumed
+```
 
-| Model | Input | Output | Cached read | Allowance | ≈ req/mo | Retention | Used for |
-| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| GLM-5.3-Flash | 0.15 | 0.50 | 0.03 | $60 | 31,580 | 0 days | Explore, quality fallback |
-| GLM-5.3 | 1.40 | 4.40 | 0.26 | $15 | 1,080 | 0 days | — |
-| GLM-5.2 | 1.40 | 4.40 | 0.26 | $60 | 4,300 | 0 days | Planning |
-| Kimi K3.1 Pro | 2.00 | 10.00 | 0.20 | $15 | 735 | 0 days | Deep work |
-| Kimi K3 | 3.00 | 15.00 | 0.30 | $15 | 490 | 0 days | — |
-| Kimi K2.7 Code | 0.95 | 4.00 | 0.19 | $60 | 6,750 | 0 days | Review |
-| MiniMax M3.1 Flash | 0.15 | 0.60 | 0.015 | $20 | 19,380 | 0 days | Documentation |
-| MiniMax M3 | 0.30 | 1.20 | 0.06 | $60 | 16,000 | 0 days | — |
-| MiMo-V2.6-Flash | 0.14 | 0.28 | 0.0028 | $60 | 150,400 | 0 days | Titles, summaries |
-| MiMo-V2.6-Pro | 0.435 | 0.87 | 0.0036 | $15 | 16,300 | 0 days | — |
-| DeepSeek V4.1 Flash (off-peak) | 0.15 | 0.60 | 0.003 | $100 | 216,670 | 0 days* | Default, general, tester, debugger, compaction |
-| DeepSeek V4.1 Flash (peak) | 0.30 | 1.20 | 0.006 | $100 | — | 0 days* | (2× during UTC peak) |
-| DeepSeek V4 Pro (off-peak) | 0.66 | 1.98 | 0.022 | $15 | 5,200 | 0 days* | — |
-| Qwen3.8 Max | 2.00 | 6.00 | 0.25 | $15 | 810 | 0 days | Architecture |
-| Qwen3.8 Flash | 0.15 | 0.47 | 0.016 | $30 | 27,000 | 0 days | — |
-| Gemini 4 Argon | 2.00 | 10.00 | 0.10 | $30 | 2,120 | 0 days | Adversarial review |
-| Grok 4.7 | 2.00 | 6.00 | 0.50 | $15 | 845 | 30 days | — |
-| GPT 6 Luna | 0.10 | 0.50 | 0.01 | $15 | 21,130 | 30 days | — |
-| Claude Haiku 5.5 | 0.10 | 0.50 | 0.01 | $15 | 19,230 | 30 days | — |
-| Beam Free | 0 | 0 | 0 | Unlimited | Unlimited | 30 days | Throwaway / free agent |
-| Iceman Contributor Free | 0 | 0 | 0 | Unlimited | Unlimited | **trains** | Excluded |
-| Muse Spark 1.3 / 1.2 | 0.10 | 0.20 | 0.002 | $60 | 226,600 | **trains** | Excluded |
+For example, $1.50 of usage on a model with a $15 monthly value consumes 10% of the monthly allowance. The same normalization applies to the shared weekly and 5-hour windows.
 
-\* DeepSeek models need **Global** enabled under Settings › Privacy to be
-available in all regions. Peak hours are 01:00–04:00 and 06:00–10:00 UTC,
-Monday–Friday; usage outside those windows (and all weekend) is off-peak.
+## Verified models used here
 
-Notes:
-- **Gemini 4 Argon** is 50% off through 2026-11-30. After that the token price
-  doubles, so the same `$30` allowance buys roughly half the requests.
-- **Beam Free** is free for a limited time and may disappear from regions.
-- **Claude Haiku 5.5 / GPT Luna** are useful cheap models, but they are
-  $15-capped and retain requests for 30 days. The config prefers ZDR models
-  with larger allowances.
+Prices are USD per 1M tokens. “Monthly value” is `go.monthly_usage.go`, not a separate wallet.
 
-## Routing decisions
+| Model | Input | Output | Cached read | Monthly value | Privacy |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `deepseek-v4.1-flash` | $0.15 | $0.60 | $0.003 | $100 | No training; ZDR* |
+| `hy4-flash` | $0.07 | $0.281 | $0.003 | $100 | No training; 0-day retention |
+| `kimi-k3.1-pro` | $2.00 | $10.00 | $0.20 | $60 | No training; 0-day retention |
+| `subq-savant-1.4-free` | $0 | $0 | $0 | `null` (free) | No training; **not ZDR** |
 
-| Role | Model | Why this model, not the obvious alternative |
+\* DeepSeek's current ZDR agreement is documented through December 31, 2026. Global regions must be enabled where required. DeepSeek has a 2× price multiplier on weekdays during 01:00–04:00 and 06:00–10:00 UTC.
+
+SubQ Savant 1.4 Free is a limited-time beta with tool calling and `low`, `high`, and `max` reasoning variants. Its provider does not train on prompts/completions, but requests are retained and may be reviewed for misuse. It is region-limited and may have separate free-tier limits. It is therefore restricted to non-sensitive delegated work, not treated as a privacy boundary.
+
+## Assignments
+
+| Role | Model | Reason |
 | --- | --- | --- |
-| Default / build | DeepSeek V4.1 Flash `#high` | Volume king: $100 allowance, `$0.003`/1M cached read, 1M context, ZDR, strong agentic coding. Agent sessions are ~98% cached input, so the 10x cache discount dominates. GLM-5.3-Flash is only slightly stronger on some benches but costs 10x more per cached token. |
-| Quality fallback | GLM-5.3-Flash | Stronger on some agentic benchmarks and has a separate $60 allowance. Use it if DeepSeek's allowance is spent or you want a different family. |
-| Titles, summaries | MiMo-V2.6-Flash | Cheapest tokens and 150k requests/month. Quality is irrelevant here. |
-| Compaction | DeepSeek V4.1 Flash `#high` | 1M context, reasoning, $100 allowance. Compaction must not compete with coding models for budget. |
-| Explore | GLM-5.3-Flash | Explore is input-heavy; DeepSeek would be cheaper on cache, but GLM is stronger at finding the right code and uses a separate $60 allowance, keeping the main $100 allowance for coding. |
-| Plan | GLM-5.2 `#high` | A $60-allowance flagship built for long-horizon repo work. Strong planning without spending a $15 cap. |
-| General subagent | DeepSeek V4.1 Flash `#high` | Multi-step research and execution on the $100 allowance. |
-| Reviewer | Kimi K2.7 Code | Coding specialist with “less overthinking” behavior and a $60 allowance; strong on long-horizon repo review. |
-| Tester | DeepSeek V4.1 Flash `#high` | Test writing is iterative and tool-heavy; the $100 allowance matters more than the last point of reasoning. |
-| Debugger | DeepSeek V4.1 Flash `#high` | Root-cause investigation is read-heavy and iterative; run it on the $100 allowance instead of spending the premium `deep` cap. |
-| Wordsmith | MiniMax M3.1 Flash | Competent prose, $20 allowance, rarely invoked. Docs do not need a premium reasoning model. |
-| Deep work | Kimi K3.1 Pro `#max` | Strongest reasoning in the lineup. Rationed to $15 — use it for problems that actually need it. |
-| Architect | Qwen3.8 Max `#xhigh` | 2.4T flagship for design/tradeoff work; uses a separate $15 cap from deep work. |
-| Critic | Gemini 4 Argon `#high` | Independent model family from the Kimi/Qwen authors, ZDR, strong software-engineering reasoning. A different family catches different blind spots. |
-| Free | Beam Free | Literal $0 for throwaway work. Never send secrets: 30-day retention. |
+| Root default / `build` / `plan` | `deepseek-v4.1-flash#high` | Main engineering model; verified `high` variant, 1M context, low cached-read cost, $100 normalization |
+| `general`, `explore`, `inspector` | `subq-savant-1.4-free#high` | Free long-context exploration and codebase inspection |
+| `search`, `summarizer`, `test-runner`, `compressor` | `subq-savant-1.4-free#low` | Bounded routine work with minimal reasoning |
+| `reviewer`, `critic`, `architect`, `debugger`, `tester` | `subq-savant-1.4-free#high` | Free focused subagents with explicit scope and step caps |
+| `wordsmith` | `subq-savant-1.4-free#low` | Documentation-only prompt and bounded scope |
+| `free` primary | `subq-savant-1.4-free#low` | Manual non-sensitive free session |
+| `quick` primary / paid fallback | `hy4-flash#none` | Cheapest verified paid ZDR chat option used here; `none` avoids reasoning overhead |
+| `title`, `summary`, `compaction` | `hy4-flash#none` | Automatic maintenance may see sensitive sessions, so it stays on paid ZDR rather than retained free inference |
+| `escalate` / `/escalate` | `kimi-k3.1-pro#max` | Manual-only premium escalation; `subagent:escalate` is denied by permission and policy |
 
-## Cost guardrails in the config
+There is no automatic fallback or model router. If SubQ is unavailable, region-blocked, rate-limited, or unsuitable for sensitive material, manually use `quick`/`build`, or temporarily set the relevant agent to `opencode-go/hy4-flash#none` (or `#high` when more reasoning is justified). No fallback ever selects Kimi automatically.
 
-- **`steps` caps** stop runaway tool loops and force a summary: review 15,
-  critic 15, explore 20, wordsmith 20, architect 25, tester 30, debugger 30,
-  general 60, plan 50.
-- **Read-only agents** (reviewer, critic, architect, wordsmith) can run
-  inspection commands without a prompt (`git diff`, `rg`, `find`, `sed -n`,
-  `head`, `tail`, `wc`, `ls`, `tree`, `file`) but anything mutating still asks.
-- **Documentation agent** can only edit `*.md` and `docs/**`.
-- **Premium models are single-role**: each $15/$30 cap has exactly one owner, so
-  a busy role cannot starve the others.
+## Illustrative per-agent cost
 
-## Re-optimizing when the lineup changes
+For a comparable single model call with **1M uncached input tokens + 0.1M output tokens**:
 
-1. Pull the current table from <https://opencode.ai/v2/docs/console/go>.
-2. Fetch machine-readable metadata (context, reasoning efforts, prices):
-   `curl -s https://opencode.ai/inference/go/v1/models`.
-3. For each role, compare **quality × allowance**, not raw token price. Prefer a
-   model with a large allowance unless the role genuinely needs frontier
-   reasoning.
-4. Keep premium roles on **different model families** so their caps do not
-   collide.
-5. Exclude any model whose privacy row says **trains on request data**.
-6. Update `config/opencode.jsonc`, the agent frontmatter, this table, and the
-   README roster together, then run `./install.sh`.
+| Assignment | Token cost | Monthly allowance | Weekly allowance |
+| --- | ---: | ---: | ---: |
+| Free SubQ subagents / `free` | $0 | 0% paid allowance | 0% paid allowance |
+| Hy4 `quick` and maintenance | $0.0981 | 0.0981% | 0.1962% |
+| DeepSeek `build`/`plan`, off-peak | $0.21 | 0.21% | 0.42% |
+| DeepSeek `build`/`plan`, peak | $0.42 | 0.42% | 0.84% |
+| Kimi manual `escalate` | $3.00 | 5.00% | 10.00% |
+
+These are arithmetic examples, not measured session costs or request estimates. Real agents make multiple calls, cached input changes the input charge, reasoning can increase output tokens, and tool/context sizes vary. Check actual usage in Console rather than inferring it from step counts.
+
+## Guardrails
+
+- Root `model` has no `#high`, because current docs say the root catalog default does not retain a variant. `build` and `plan` select `#high` explicitly.
+- Every focused subagent has a `steps` cap; the final step forces a text summary.
+- Search/exploration instructions require targeted reads and exclude generated/binary/vendor bulk.
+- Summarizer and compressor have all tools denied; test-runner cannot edit files; review/inspection agents are read-only.
+- Free agents carry explicit non-ZDR instructions. Automatic maintenance uses ZDR Hy4.
+- Kimi is primary-only, requires `/escalate` or explicit agent selection, and cannot be launched through the subagent tool.

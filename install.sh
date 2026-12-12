@@ -2,53 +2,45 @@
 # install.sh — install the OpenCode configuration carried by this repository.
 #
 # Usage:
-#   ./install.sh                # install global config + workspace MCP layer
-#   ./install.sh ~/SomeDir      # also install the workspace MCP layer into another directory
+#   ./install.sh                # global config + inherited MCP layer for ~/Projects
+#   ./install.sh ~/SomeDir      # put the inherited MCP layer in another directory
 #
-# What it does:
-#   1. Backs up existing ~/.config/opencode state next to it (timestamped).
-#   2. Installs the global opencode.jsonc, agents/, commands/, skills/.
-#   3. Installs the MCP servers into the workspace-level opencode.jsonc of
-#      your projects directory (~/Projects by default). This layer is required:
-#      project-level configs REPLACE the global `mcp` map instead of merging.
-#   4. Leaves cli.json (TUI settings) and auth untouched.
-#
-# The script is idempotent — rerun it any time after pulling updates.
+# Backs up existing global state, installs opencode.jsonc, AGENTS.md, agents,
+# commands, and skills, and never installs or prints authentication files.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 SRC="$REPO_ROOT/config"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-BACKUP="$DEST.backup-$STAMP"
+BACKUP="$DEST.bak-$STAMP"
 WORKSPACE="${1:-$HOME/Projects}"
 
 banner() { printf '\n▸ %s\n' "$*"; }
 
-# ── Sanity ─────────────────────────────────────────────────────────────────
-if [ ! -f "$SRC/opencode.jsonc" ]; then
-    echo "error: $SRC/opencode.jsonc not found — run this from the cloned repository" >&2
+if [ ! -f "$SRC/opencode.jsonc" ] || [ ! -f "$SRC/AGENTS.md" ]; then
+    echo "error: config/opencode.jsonc or config/AGENTS.md is missing" >&2
     exit 1
 fi
 if ! command -v opencode >/dev/null 2>&1; then
     echo "warning: opencode is not on PATH; files will still be installed." >&2
-    echo "         Install it from https://opencode.ai, then run /connect → OpenCode Go." >&2
 fi
-
-# ── Backup ─────────────────────────────────────────────────────────────────
 if [ -e "$BACKUP" ]; then
     echo "error: backup path already exists: $BACKUP" >&2
     exit 1
 fi
+
 mkdir -p "$BACKUP"
-for entry in opencode.jsonc opencode.json agents commands skills cli.json; do
+for entry in opencode.jsonc opencode.json AGENTS.md agents commands skills cli.json; do
     [ -e "$DEST/$entry" ] && cp -a "$DEST/$entry" "$BACKUP/" || true
 done
 banner "Backed up existing state to $BACKUP"
 
-# ── Global install ─────────────────────────────────────────────────────────
 mkdir -p "$DEST/agents" "$DEST/commands" "$DEST/skills"
 install -m 600 "$SRC/opencode.jsonc" "$DEST/opencode.jsonc"
+# Keep one authoritative global config; the conflicting file is in the backup.
+[ ! -f "$DEST/opencode.json" ] || rm -- "$DEST/opencode.json"
+install -m 644 "$SRC/AGENTS.md" "$DEST/AGENTS.md"
 rm -rf "$DEST/agents"/* "$DEST/commands"/* "$DEST/skills"/*
 for entry in agents commands; do
     for file in "$SRC/$entry"/*.md; do
@@ -60,42 +52,35 @@ for skill in "$SRC/skills"/*/; do
     mkdir -p "$DEST/skills/$name"
     cp -a "$skill"/* "$DEST/skills/$name/"
 done
-banner "Installed global config, agents, commands, skills → $DEST"
+banner "Installed global config, instructions, agents, commands, skills → $DEST"
 
-# ── Workspace MCP layer ────────────────────────────────────────────────────
 if [ -d "$WORKSPACE" ]; then
     ws_file="$WORKSPACE/opencode.jsonc"
     ws_file_alt="$WORKSPACE/opencode.json"
     if [ -e "$ws_file" ] || [ -e "$ws_file_alt" ]; then
         existing="$ws_file"; [ -e "$ws_file_alt" ] && existing="$ws_file_alt"
         echo "warning: $existing already exists — not overwriting." >&2
-        echo "         Make sure it contains the \"mcp\" block from" >&2
-        echo "         $SRC/opencode.jsonc (see README: workspace MCP layer)." >&2
     else
         {
             echo '{'
             echo '  "$schema": "https://opencode.ai/config.json",'
-            echo '  // Workspace-level MCP layer: project configs replace the global'
-            echo '  // `mcp` map, so free servers live here to be inherited everywhere.'
+            echo '  // Inherited MCP layer retained for projects below this directory.'
             sed -n '/"mcp": {/,/^  }$/p' "$SRC/opencode.jsonc"
             echo '}'
         } > "$ws_file"
-        banner "Installed workspace MCP layer → $ws_file"
+        banner "Installed inherited MCP layer → $ws_file"
     fi
 else
     echo "warning: workspace directory '$WORKSPACE' not found — skipping MCP layer." >&2
-    echo "         Re-run with: ./install.sh /path/to/your/projects" >&2
 fi
 
-# ── Done ───────────────────────────────────────────────────────────────────
 banner "Done. OpenCode is preconfigured:"
-echo '    model      deepseek-v4.1-flash#high   (switch anytime with /models)'
-echo '    agents     build / plan / general / explore  +  quick deep free'
-echo '    subagents  reviewer critic tester debugger wordsmith architect'
-echo '    commands   /review /commit /issue <n> /design  (+ per-project ones)'
+echo '    default    build → deepseek-v4.1-flash#high'
+echo '    cheap      free SubQ subagents; quick/maintenance → hy4-flash#none'
+echo '    escalation /escalate → kimi-k3.1-pro#max (manual only)'
+echo '    commands   /review /commit /issue <n> /design /escalate'
 echo '    skills     debugging commits tests release'
 echo '    mcp        context7 · deepwiki · github(disabled)'
 echo
-echo '    First time only: run /connect → OpenCode Go → paste your API key,'
-echo '    and /mcps → github → sign in if you want GitHub tools.'
-echo "    Restore any time with: rm -rf $DEST && mv $BACKUP $DEST"
+echo '    Connect through /connect → OpenCode if needed; no auth file is installed.'
+echo "    Backup created at: $BACKUP"

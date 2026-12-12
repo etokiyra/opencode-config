@@ -1,150 +1,278 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  // ── Global OpenCode configuration for OpenCode Go ──────────────────────────
-  // Installed by install.sh into ~/.config/opencode/opencode.jsonc.
-  // Reloading is automatic: config changes apply without restart.
 
-  // Daily driver: DeepSeek V4.1 Flash on the $100 allowance. Agent sessions are
-  // ~98% cached input, and its cached-read price ($0.003/1M) is 10x cheaper than
-  // GLM-5.3-Flash ($0.03/1M). 1M context, ZDR, strong agentic coding.
-  // Peak-hour note: 01:00–04:00 and 06:00–10:00 UTC weekdays cost 2x.
-  "model": "opencode-go/deepseek-v4.1-flash#high",
-
+  // The root default cannot retain a variant. The build agent selects #high.
+  "model": "opencode-go/deepseek-v4.1-flash",
   "default_agent": "build",
-
-  // Install updates automatically (running servers need a manual restart to pick them up).
   "update": "auto",
-
-  // Auto-run detected formatters (prettier, ruff, etc.) after writes/edits.
   "formatter": true,
-
-  // Give agents a todo tool for multi-step work.
   "experimental": {
     "todo": true
   },
 
-  // ── Permissions ─────────────────────────────────────────────────────────────
-  // Philosophy: permissive by default. Agents work freely; the only prompts are
-  // for publishing to remotes (commit/push/PR/release) and destroys of
-  // uncommitted work. Secrets and OS material are hard-denied outright, never
-  // asked. Ordered rules; the LAST matching rule wins.
+  // OpenCode's base policy allows ordinary tools. These rules only relax the
+  // external-directory boundary and add explicit safety exceptions. Last match
+  // wins within permissions; global policies below cannot be lifted by projects.
   "permissions": [
-    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "allow" },
 
-    // ⛔ Hard-denied: authentication material and OS-sensitive files.
-    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.aws/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.kube/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.local/share/opencode/auth.json", "effect": "deny" },
-    { "action": "shell", "resource": "sudo *", "effect": "deny" },
-    { "action": "shell", "resource": "cat /etc/shadow*", "effect": "deny" },
-    { "action": "shell", "resource": "cat /etc/sudoers*", "effect": "deny" },
-    { "action": "shell", "resource": "cat *id_rsa*", "effect": "deny" },
-    { "action": "shell", "resource": "cat *known_hosts*", "effect": "deny" },
-    { "action": "shell", "resource": "cat *credentials*", "effect": "deny" },
-    { "action": "shell", "resource": "cat *token*", "effect": "deny" },
-    { "action": "read", "resource": "/etc/shadow*", "effect": "deny" },
-    { "action": "read", "resource": "/etc/sudoers*", "effect": "deny" },
-
-    // 🙋 Ask: publishing to remotes / creating public artifacts.
-    { "action": "shell", "resource": "git commit *", "effect": "ask" },
+    // Remote/history operations: local commits and ordinary rebase remain free.
     { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git checkout -- *", "effect": "ask" },
+    { "action": "shell", "resource": "git restore *", "effect": "ask" },
+    { "action": "shell", "resource": "git filter-branch *", "effect": "ask" },
+    { "action": "shell", "resource": "git update-ref *", "effect": "ask" },
+    { "action": "shell", "resource": "git reflog expire *", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -D *", "effect": "ask" },
+    { "action": "shell", "resource": "git branch --delete --force *", "effect": "ask" },
     { "action": "shell", "resource": "git tag *", "effect": "ask" },
+
+    // GitHub inspection and routine issue/PR updates are allowed by the base
+    // policy. Publishing, merging, releases, and arbitrary API calls ask first.
+    { "action": "shell", "resource": "gh api *", "effect": "ask" },
     { "action": "shell", "resource": "gh pr create *", "effect": "ask" },
     { "action": "shell", "resource": "gh pr merge *", "effect": "ask" },
-    { "action": "shell", "resource": "gh pr close *", "effect": "ask" },
     { "action": "shell", "resource": "gh release *", "effect": "ask" },
+    { "action": "shell", "resource": "gh release list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release download *", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo create *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo edit *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo delete *", "effect": "ask" },
+    { "action": "shell", "resource": "gh issue delete *", "effect": "ask" },
+    { "action": "shell", "resource": "gh workflow *", "effect": "ask" },
+    { "action": "shell", "resource": "gh workflow list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh workflow view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run cancel *", "effect": "ask" },
+    { "action": "shell", "resource": "gh run rerun *", "effect": "ask" },
+    { "action": "shell", "resource": "gh secret *", "effect": "ask" },
 
-    // 🙋 Ask: destructive history/working-tree operations that eat uncommitted work.
-    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
-    { "action": "shell", "resource": "git clean -f*", "effect": "ask" },
-    { "action": "shell", "resource": "git filter-branch *", "effect": "ask" },
-    { "action": "shell", "resource": "git rebase *", "effect": "allow" },
+    // Privilege, system configuration, deployment, and destructive operations.
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "su *", "effect": "ask" },
+    { "action": "shell", "resource": "doas *", "effect": "ask" },
+    { "action": "shell", "resource": "pkexec *", "effect": "ask" },
+    { "action": "shell", "resource": "apt *", "effect": "ask" },
+    { "action": "shell", "resource": "apt-get *", "effect": "ask" },
+    { "action": "shell", "resource": "dnf *", "effect": "ask" },
+    { "action": "shell", "resource": "yum *", "effect": "ask" },
+    { "action": "shell", "resource": "pacman *", "effect": "ask" },
+    { "action": "shell", "resource": "zypper *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl *", "effect": "ask" },
+    { "action": "shell", "resource": "chown *", "effect": "ask" },
+    { "action": "shell", "resource": "setfacl *", "effect": "ask" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    { "action": "shell", "resource": "mkfs *", "effect": "ask" },
+    { "action": "shell", "resource": "fdisk *", "effect": "ask" },
+    { "action": "shell", "resource": "parted *", "effect": "ask" },
+    { "action": "shell", "resource": "mount *", "effect": "ask" },
+    { "action": "shell", "resource": "umount *", "effect": "ask" },
+    { "action": "shell", "resource": "shred *", "effect": "ask" },
+    { "action": "shell", "resource": "wipefs *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform apply *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl apply *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl delete *", "effect": "ask" },
+    { "action": "shell", "resource": "helm install *", "effect": "ask" },
+    { "action": "shell", "resource": "helm upgrade *", "effect": "ask" },
+    { "action": "shell", "resource": "helm uninstall *", "effect": "ask" },
+    { "action": "shell", "resource": "docker push *", "effect": "ask" },
+    { "action": "shell", "resource": "docker run *--privileged*", "effect": "ask" },
+    { "action": "shell", "resource": "npm install -g *", "effect": "ask" },
+    { "action": "shell", "resource": "npm install --global *", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm add -g *", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm add --global *", "effect": "ask" },
+    { "action": "shell", "resource": "pip install --user *", "effect": "ask" },
+    { "action": "shell", "resource": "pip3 install --user *", "effect": "ask" },
+    { "action": "shell", "resource": "cargo install *", "effect": "ask" },
+    { "action": "shell", "resource": "opencode service set *", "effect": "ask" },
 
-    // 🙋 Ask: writing outside the workspace (system/user files), then open the
-    // known-safe zones below it. Last matching rule wins, so the allows below
-    // re-open only scratch/toolchain paths — your dotfiles and /etc still ask.
-    { "action": "external_directory", "resource": "*", "effect": "ask" },
-    { "action": "external_directory", "resource": "/tmp/opencode*", "effect": "allow" },
-    { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/.opencode/*", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/.local/share/opencode/*", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/.cache/*", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/.cargo/*", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/go/*", "effect": "allow" },
+    // Reads and navigation outside a project are allowed. External edits ask
+    // unless they land in a recognized development, scratch, or toolchain area.
+    { "action": "edit", "resource": "/home/*", "effect": "ask" },
+    { "action": "edit", "resource": "/root/*", "effect": "ask" },
+    { "action": "edit", "resource": "/etc/*", "effect": "ask" },
+    { "action": "edit", "resource": "/usr/*", "effect": "ask" },
+    { "action": "edit", "resource": "/opt/*", "effect": "ask" },
+    { "action": "edit", "resource": "/var/*", "effect": "ask" },
+    { "action": "edit", "resource": "/bin/*", "effect": "ask" },
+    { "action": "edit", "resource": "/sbin/*", "effect": "ask" },
+    { "action": "edit", "resource": "/lib/*", "effect": "ask" },
+    { "action": "edit", "resource": "/lib64/*", "effect": "ask" },
+    { "action": "edit", "resource": "~/Projects/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/opencode-config/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/hani-cli/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/tmp-kawori/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/go/*", "effect": "allow" },
+    { "action": "edit", "resource": "/tmp/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.cache/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.cargo/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.rustup/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.npm/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.opencode/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.local/share/opencode/*", "effect": "allow" },
 
-    // 🔒 Local-network guard: agents must not poke services on this machine.
+    // Kimi is a primary-only manual escalation. Never launch it as a child.
+    { "action": "subagent", "resource": "escalate", "effect": "deny" },
+
+    // Preserve the existing local-network guard.
     { "action": "webfetch", "resource": "http://localhost*", "effect": "deny" },
-    { "action": "webfetch", "resource": "http://127.0.0.1*", "effect": "deny" }
+    { "action": "webfetch", "resource": "http://127.0.0.1*", "effect": "deny" },
+
+    // Credential/auth access and critical recursive deletion are denied, not
+    // asked. These shell patterns are backstops; shell text is not a sandbox.
+    { "action": "shell", "resource": "opencode auth *", "effect": "deny" },
+    { "action": "shell", "resource": "*auth.json*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.ssh/*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.gnupg/*", "effect": "deny" },
+    { "action": "shell", "resource": "*id_rsa*", "effect": "deny" },
+    { "action": "shell", "resource": "*id_ed25519*", "effect": "deny" },
+    { "action": "shell", "resource": "*credentials*", "effect": "deny" },
+    { "action": "shell", "resource": "* /etc/shadow*", "effect": "deny" },
+    { "action": "shell", "resource": "* /etc/gshadow*", "effect": "deny" },
+    { "action": "shell", "resource": "* /etc/sudoers*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /home", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /etc*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /boot*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /proc*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /sys*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /dev*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /usr*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /bin*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /sbin*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /lib*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -* /root*", "effect": "deny" },
+
+    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.aws/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.azure/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.azure/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.kube/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.kube/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/gcloud/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/gcloud/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/gh/hosts.y*ml", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/gh/hosts.y*ml", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/sable/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/sable/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.docker/config.json", "effect": "deny" },
+    { "action": "edit", "resource": "~/.docker/config.json", "effect": "deny" },
+    { "action": "read", "resource": "~/.local/share/opencode/auth.json", "effect": "deny" },
+    { "action": "edit", "resource": "~/.local/share/opencode/auth.json", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/opencode/service.json", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/opencode/service.json", "effect": "deny" },
+    { "action": "read", "resource": "~/.password-store/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.password-store/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.netrc", "effect": "deny" },
+    { "action": "edit", "resource": "~/.netrc", "effect": "deny" },
+    { "action": "read", "resource": "~/.npmrc", "effect": "deny" },
+    { "action": "edit", "resource": "~/.npmrc", "effect": "deny" },
+    { "action": "read", "resource": "~/.pypirc", "effect": "deny" },
+    { "action": "edit", "resource": "~/.pypirc", "effect": "deny" },
+    { "action": "read", "resource": "~/.git-credentials", "effect": "deny" },
+    { "action": "edit", "resource": "~/.git-credentials", "effect": "deny" },
+    { "action": "read", "resource": "/etc/shadow*", "effect": "deny" },
+    { "action": "edit", "resource": "/etc/shadow*", "effect": "deny" },
+    { "action": "read", "resource": "/etc/gshadow*", "effect": "deny" },
+    { "action": "edit", "resource": "/etc/gshadow*", "effect": "deny" },
+    { "action": "read", "resource": "/etc/sudoers*", "effect": "deny" },
+    { "action": "edit", "resource": "/etc/sudoers*", "effect": "deny" },
+    { "action": "read", "resource": "*auth.json*", "effect": "deny" },
+    { "action": "edit", "resource": "*auth.json*", "effect": "deny" },
+    { "action": "read", "resource": "*credentials.json", "effect": "deny" },
+    { "action": "edit", "resource": "*credentials.json", "effect": "deny" },
+    { "action": "read", "resource": "*secrets.y*ml", "effect": "deny" },
+    { "action": "edit", "resource": "*secrets.y*ml", "effect": "deny" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    { "action": "edit", "resource": "*.pem", "effect": "deny" },
+    { "action": "read", "resource": "*.key", "effect": "deny" },
+    { "action": "edit", "resource": "*.key", "effect": "deny" },
+    { "action": "read", "resource": "*.p12", "effect": "deny" },
+    { "action": "edit", "resource": "*.p12", "effect": "deny" },
+    { "action": "read", "resource": "*.pfx", "effect": "deny" },
+    { "action": "edit", "resource": "*.pfx", "effect": "deny" },
+    { "action": "read", "resource": "*id_rsa*", "effect": "deny" },
+    { "action": "edit", "resource": "*id_rsa*", "effect": "deny" },
+    { "action": "read", "resource": "*id_ed25519*", "effect": "deny" },
+    { "action": "edit", "resource": "*id_ed25519*", "effect": "deny" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "edit", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": "*.env.sample", "effect": "allow" },
+    { "action": "edit", "resource": "*.env.sample", "effect": "allow" },
+    { "action": "read", "resource": "*.env.template", "effect": "allow" },
+    { "action": "edit", "resource": "*.env.template", "effect": "allow" }
   ],
 
-  // ── Agents ──────────────────────────────────────────────────────────────────
-  // Go gives each model its own monthly dollar allowance, so routing is about
-  // quality per *allowance* dollar, not the lowest sticker price. See
-  // docs/model-routing.md for the full table and rationale.
-  //
-  // Rules of thumb:
-  //   • housekeeping → the cheapest model with a big allowance (MiMo Flash, $60)
-  //   • daily coding → DeepSeek V4.1 Flash #high ($100, $0.003 cache read)
-  //   • quality fallback → GLM-5.3-Flash ($60, stronger on some agentic benches)
-  //   • repeatable heavy work → high-allowance workhorses (Kimi K2.7 Code $60,
-  //     GLM-5.2 $60)
-  //   • premium reasoning → spread across *different* $15–$30 caps so one cap
-  //     is never the bottleneck (Kimi K3.1 Pro, Qwen3.8 Max, Gemini 4 Argon)
+  // Hard limits that project config and saved approvals cannot relax.
+  "policies": [
+    { "action": "tool.use", "resource": "subagent:escalate", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*auth.json*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*auth.json*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:opencode auth *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -* /etc*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -* /boot*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -* /proc*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -* /sys*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -* /dev*", "effect": "deny" }
+  ],
+
   "agents": {
-    // Session titles & tiny summaries — runs constantly, must be dirt cheap.
+    "build": {
+      "model": "opencode-go/deepseek-v4.1-flash#high"
+    },
+    "plan": {
+      "model": "opencode-go/deepseek-v4.1-flash#high",
+      "steps": 40
+    },
+    "general": {
+      "model": "opencode-go/subq-savant-1.4-free#high",
+      "steps": 30
+    },
+    "explore": {
+      "model": "opencode-go/subq-savant-1.4-free#high",
+      "steps": 20
+    },
+    // Automatic maintenance can see arbitrary sessions, so use paid ZDR Hy4
+    // rather than a retained free endpoint. #none minimizes reasoning spend.
     "title": {
       "hidden": true,
-      "model": "opencode-go/mimo-v2.6-flash"
+      "model": "opencode-go/hy4-flash#none"
     },
     "summary": {
       "hidden": true,
-      "model": "opencode-go/mimo-v2.6-flash"
+      "model": "opencode-go/hy4-flash#none"
     },
-    // Compaction of long sessions: long context + reasoning on the $100
-    // DeepSeek allowance, so it never competes with coding models.
     "compaction": {
       "hidden": true,
-      "model": "opencode-go/deepseek-v4.1-flash#high"
-    },
-    // Planning: GLM-5.2 is a $60-allowance flagship built for long-horizon repo
-    // work. Strong planning without spending a $15 premium cap.
-    "plan": {
-      "model": "opencode-go/glm-5.2#high",
-      "steps": 50
-    },
-    // Research & multi-step subagent work: capable, ZDR, $100 allowance.
-    "general": {
-      "model": "opencode-go/deepseek-v4.1-flash#high",
-      "steps": 60
-    },
-    // Code exploration: GLM-5.3-Flash costs ~the same per *input* token as MiMo
-    // but is far stronger agentically. Explore is input-heavy and output-light,
-    // so this is a near-free quality upgrade.
-    "explore": {
-      "model": "opencode-go/glm-5.3-flash",
-      "steps": 20
+      "model": "opencode-go/hy4-flash#none"
     }
   },
 
-  // ── MCP servers (all free) ──────────────────────────────────────────────────
-  // NOTE: project-level configs REPLACE this map instead of merging it, so also
-  // keep this block in a workspace-level opencode.jsonc above your projects.
+  // Existing integrations preserved; no new plugin, MCP server, or service.
   "mcp": {
     "servers": {
-      // Up-to-date library & framework docs for any API. Free, no auth needed.
       "context7": {
         "type": "remote",
         "url": "https://mcp.context7.com/mcp"
       },
-      // Answers from a deep index of public GitHub repositories (readmes, code).
       "deepwiki": {
         "type": "remote",
         "url": "https://mcp.deepwiki.com/mcp"
       },
-      // Official GitHub tools (issues, PRs, code search). Disabled by default:
-      // enable it here, then run /mcps → github → sign in.
       "github": {
         "type": "remote",
         "url": "https://api.githubcopilot.com/mcp",
