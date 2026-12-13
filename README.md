@@ -58,6 +58,10 @@ The paid Go models share a normalized monthly allowance; the weekly cap is 50% o
 
 The root model deliberately has no variant: current OpenCode docs say the root default does not retain one. The `build` agent applies `#high` explicitly.
 
+### Optional Sable provider
+
+The original Sable provider is preserved as a separate manual choice: select `sable/deepseek-v4.1-flash-1017-uncensored` through `/models`. Its original endpoint, model limits, environment variable, and external file-based credential reference are unchanged. It does not replace the Go default, and its separate pricing/privacy terms are outside the Go catalog verification in `docs/model-routing.md`.
+
 ### Focused delegation
 
 - **`search`** performs narrow symbol/text/path searches and returns `file:line` evidence.

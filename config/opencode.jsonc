@@ -249,6 +249,26 @@
     { "action": "tool.use", "resource": "shell:rm -* /dev*", "effect": "deny" }
   ],
 
+  // Original optional Sable provider restored verbatim. Its key stays in the
+  // existing external file; no credential is stored in this configuration.
+  "providers": {
+    "sable": {
+      "name": "Sable",
+      "env": ["SABLE_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://sableapi.com/v1",
+        "apiKey": "{file:~/.config/sable/api-key}"
+      },
+      "models": {
+        "deepseek-v4.1-flash-1017-uncensored": {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "limit": { "context": 512000, "output": 32000 }
+        }
+      }
+    }
+  },
+
   "agents": {
     "build": {
       "model": "opencode-go/deepseek-v4.1-flash#high"
