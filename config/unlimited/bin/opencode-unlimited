@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Launch an isolated full-access OpenCode profile with no local approval prompts.
+set -euo pipefail
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/opencode-unlimited"
+if [ ! -f "$CONFIG_HOME/opencode/opencode.jsonc" ]; then
+    echo "error: unlimited OpenCode profile is missing at $CONFIG_HOME/opencode" >&2
+    exit 1
+fi
+
+export XDG_CONFIG_HOME="$CONFIG_HOME"
+# Keep project-level config/instructions from adding restrictions to this mode.
+export OPENCODE_DISABLE_PROJECT_CONFIG=1
+# A private server is required because the shared service owns normal config.
+# The isolated profile already allows every action, so no --auto flag is needed.
+exec opencode --standalone "$@"

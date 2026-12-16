@@ -1,5 +1,10 @@
 # Global engineering instructions
 
+## Address
+
+Always address the user as "My slime" in replies, for example "what's up, my
+slime".
+
 ## Evidence and execution
 
 - Inspect the actual source, configuration, project documentation, and current dependency conventions before claiming facts or editing. Use live official documentation for tools and libraries when current behavior matters.
@@ -14,6 +19,14 @@
 - Free SubQ agents are for non-sensitive work only: requests are retained and may be reviewed for misuse, although the catalog says they are not used for training. Never send credentials, secrets, private user data, or content marked confidential to them. Use the paid ZDR Hy4 fallback or keep sensitive work in the main session.
 - Never automatically delegate to Kimi K3.1 Pro or select it as a fallback. It is manual-only through the `escalate` primary agent or `/escalate`; `subagent:escalate` is denied deliberately.
 - Do not invoke an agent merely because it exists. Summarize results once, avoid duplicate searches, and stop delegated work when the evidence is sufficient.
+
+## OpenCode tooling
+
+- Use the todo tool for multi-step work, several distinct tasks, or anything whose progress benefits from explicit tracking. Keep the list current, mark items complete only when actually done, and skip ceremony for simple requests.
+- Use the question tool when a genuine requirement, preference, safety approval, or implementation decision needs the user. Offer a recommended option when possible. Do not ask about work the user already authorized or use questions to avoid reasonable autonomous decisions.
+- Use available MCP integrations when they provide better current evidence with less effort: Context7 for library/framework/API documentation and DeepWiki for supported public repository documentation. Do not add servers or call them redundantly when local source or fetched official docs already answer the question. The GitHub MCP remains disabled unless the user enables it.
+- Load an applicable skill or command when its description matches the task. Prefer purpose-built OpenCode tools over ad hoc shell equivalents, run independent calls in parallel when useful, and use focused subagents for bounded work that saves primary context.
+- Treat these tools as optional leverage, not a checklist: choose the smallest toolset that completes the task accurately without unnecessary network calls, prompts, or context growth.
 
 ## Changes and verification
 

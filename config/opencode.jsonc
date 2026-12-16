@@ -122,6 +122,51 @@
     { "action": "webfetch", "resource": "http://localhost*", "effect": "deny" },
     { "action": "webfetch", "resource": "http://127.0.0.1*", "effect": "deny" },
 
+    // Preserved Kawori build/test workflow. General sudo and destructive
+    // operations stay guarded; only the named helper and scoped paths reopen.
+    { "action": "shell", "resource": "sudo -n /usr/local/libexec/kawori-build-iso *", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/vm/*", "effect": "allow" },
+    { "action": "shell", "resource": "bash scripts/vm/*", "effect": "allow" },
+    { "action": "shell", "resource": "python3 scripts/vm/*", "effect": "allow" },
+    { "action": "shell", "resource": "python3 /home/kiyra/Projects/kawori-linux/scripts/vm/*", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/build-*.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "bash scripts/build-*.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "make packages", "effect": "allow" },
+    { "action": "shell", "resource": "make verify-repo", "effect": "allow" },
+    { "action": "shell", "resource": "make offline-repo", "effect": "allow" },
+    { "action": "shell", "resource": "qemu-img *", "effect": "allow" },
+    { "action": "shell", "resource": "qemu-system-x86_64 *", "effect": "allow" },
+    { "action": "shell", "resource": "xorriso *", "effect": "allow" },
+    { "action": "shell", "resource": "socat *", "effect": "allow" },
+    { "action": "shell", "resource": "unsquashfs *", "effect": "allow" },
+    { "action": "shell", "resource": "mksquashfs *", "effect": "allow" },
+    { "action": "shell", "resource": "qemu-nbd *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh *", "effect": "allow" },
+    { "action": "shell", "resource": "scp *", "effect": "allow" },
+    { "action": "shell", "resource": "btrfs *", "effect": "allow" },
+    { "action": "shell", "resource": "debugfs *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "lsblk *", "effect": "allow" },
+    { "action": "shell", "resource": "mountpoint *", "effect": "allow" },
+    { "action": "shell", "resource": "sha256sum *", "effect": "allow" },
+    { "action": "shell", "resource": "tar *", "effect": "allow" },
+    { "action": "shell", "resource": "curl *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git add *", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *", "effect": "allow" },
+    { "action": "shell", "resource": "rm -f /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf /tmp/opencode/*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -f /tmp/kawori-*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf /tmp/kawori-*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf /home/kiyra/Projects/kawori-linux/build/iso-work*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf /home/kiyra/Projects/kawori-linux/build/offline-work*", "effect": "allow" },
+    { "action": "shell", "resource": "make publish *", "effect": "ask" },
+    { "action": "shell", "resource": "scripts/publish-repo.sh *", "effect": "ask" },
+
     // Credential/auth access and critical recursive deletion are denied, not
     // asked. These shell patterns are backstops; shell text is not a sandbox.
     { "action": "shell", "resource": "opencode auth *", "effect": "deny" },
@@ -261,9 +306,9 @@
         "apiKey": "{file:~/.config/sable/api-key}"
       },
       "models": {
-        "deepseek-v4.1-flash-1017-uncensored": {
-          "name": "DeepSeek V4.1 Flash 1017",
-          "limit": { "context": 512000, "output": 32000 }
+        "deepseek-v4.1-flash-1214-uncensored": {
+          "name": "DeepSeek V4.1 Flash 1214 (uncensored)",
+          "limit": { "context": 1048576, "output": 256000 }
         }
       }
     }

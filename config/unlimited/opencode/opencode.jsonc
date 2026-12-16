@@ -1,0 +1,65 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Isolated, explicitly launched unlimited profile. No normal global or
+  // project permission rules are loaded by the opencode-unlimited wrapper.
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "default_agent": "unlimited",
+  "update": "auto",
+  "formatter": true,
+  "experimental": {
+    "todo": true
+  },
+
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" }
+  ],
+
+  "agents": {
+    "unlimited": {
+      "description": "Full-access standalone mode with all OpenCode approval prompts disabled",
+      "mode": "primary",
+      "model": "opencode-go/deepseek-v4.1-flash#high",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "allow" }
+      ]
+    }
+  },
+
+  // The optional Sable provider remains available here as well.
+  "providers": {
+    "sable": {
+      "name": "Sable",
+      "env": ["SABLE_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://sableapi.com/v1",
+        "apiKey": "{file:~/.config/sable/api-key}"
+      },
+      "models": {
+        "deepseek-v4.1-flash-1214-uncensored": {
+          "name": "DeepSeek V4.1 Flash 1214 (uncensored)",
+          "limit": { "context": 1048576, "output": 256000 }
+        }
+      }
+    }
+  },
+
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "deepwiki": {
+        "type": "remote",
+        "url": "https://mcp.deepwiki.com/mcp"
+      },
+      "github": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp",
+        "disabled": true
+      }
+    }
+  }
+}

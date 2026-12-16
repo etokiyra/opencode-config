@@ -35,13 +35,15 @@ Configuration normally reloads automatically. Use `/reload` to force a full conf
 | `~/.config/opencode/agents/` | Focused cheap subagents, utility primaries, and manual Kimi escalation |
 | `~/.config/opencode/commands/` | `/review`, `/commit`, `/issue`, `/design`, `/escalate` |
 | `~/.config/opencode/skills/` | `debugging`, `commits`, `tests`, `release` |
+| `~/.config/opencode-unlimited/opencode/` | Isolated allow-all config and instructions for unlimited mode |
+| `~/.local/bin/opencode-unlimited` | Standalone unlimited launcher |
 | `<workspace>/opencode.jsonc` | Existing inherited MCP layer for projects below that directory |
 
 The canonical source is `config/`; edit it and rerun the installer when you want to reproduce the setup.
 
 ## Model architecture
 
-The paid Go models share a normalized monthly allowance; the weekly cap is 50% of it. They are **not** independent per-model wallets. See [`docs/model-routing.md`](docs/model-routing.md) for the verified 2026-12-12 catalog values, privacy details, and cost arithmetic.
+The paid Go models share a normalized monthly allowance; the weekly cap is 50% of it. They are **not** independent per-model wallets. See [`docs/model-routing.md`](docs/model-routing.md) for the verified 2026-12-16 catalog values, privacy details, and cost arithmetic.
 
 | Role | Assignment |
 | --- | --- |
@@ -55,12 +57,13 @@ The paid Go models share a normalized monthly allowance; the weekly cap is 50% o
 | `title`, `summary`, `compaction` | `opencode-go/hy4-flash#none` |
 | `free` manual primary | `opencode-go/subq-savant-1.4-free#low` |
 | `escalate` / `/escalate` | `opencode-go/kimi-k3.1-pro#max` |
+| Unlimited standalone profile | `opencode-go/deepseek-v4.1-flash#high` |
 
 The root model deliberately has no variant: current OpenCode docs say the root default does not retain one. The `build` agent applies `#high` explicitly.
 
 ### Optional Sable provider
 
-The original Sable provider is preserved as a separate manual choice: select `sable/deepseek-v4.1-flash-1017-uncensored` through `/models`. Its original endpoint, model limits, environment variable, and external file-based credential reference are unchanged. It does not replace the Go default, and its separate pricing/privacy terms are outside the Go catalog verification in `docs/model-routing.md`.
+The Sable provider is preserved as a separate manual choice: select `sable/deepseek-v4.1-flash-1214-uncensored` through `/models`. Its original endpoint, environment variable, and external file-based credential reference are unchanged; the model ID and limits now match Sable's live 1214 catalog. It does not replace the Go default, and its separate pricing/privacy terms are outside the Go catalog verification in `docs/model-routing.md`.
 
 ### Focused delegation
 
@@ -89,6 +92,22 @@ Kimi K3.1 Pro is available only as the explicitly selected `escalate` primary or
 ```
 
 `escalate` is not in the subagent catalog. Both a permission and a global policy deny `subagent:escalate`, preventing automatic child delegation. `/escalate` runs in the current session, so switch back to `build` afterward for routine work. No configuration routes to Kimi automatically.
+
+## Unlimited standalone mode
+
+Launch the isolated full-access profile with:
+
+```bash
+opencode-unlimited
+```
+
+This is intentionally a separate OpenCode process, not an agent that normal sessions can delegate to. Its global and agent-specific configurations contain only allow rules and no local hard policies, so there are no OpenCode approval prompts. This includes sudo, system files, destructive commands, and sensitive paths when requested.
+
+The wrapper sets `OPENCODE_DISABLE_PROJECT_CONFIG=1`, preventing project-level config or instructions from reintroducing restrictions, and uses `--standalone` because the shared background service owns the normal configuration. Normal `opencode` sessions and all their guardrails remain unchanged.
+
+**This mode is genuinely dangerous.** It grants the model the same host authority as the invoking user, and sudo may elevate that authority further. OpenCode cannot make sudo passwordless or override OS permissions, system/Console-managed policies, or authentication requirements. Use normal `opencode` for routine work and launch unlimited only when unrestricted execution is intentional.
+
+The installer backs up any existing unlimited profile/wrapper alongside the normal backup and installs this mode by default.
 
 ## Permissions
 

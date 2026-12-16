@@ -14,12 +14,15 @@ SRC="$REPO_ROOT/config"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$DEST.bak-$STAMP"
+UNLIMITED_DEST="${XDG_CONFIG_HOME:-$HOME/.config}/opencode-unlimited"
+UNLIMITED_WRAPPER="$HOME/.local/bin/opencode-unlimited"
 WORKSPACE="${1:-$HOME/Projects}"
 
 banner() { printf '\n▸ %s\n' "$*"; }
 
-if [ ! -f "$SRC/opencode.jsonc" ] || [ ! -f "$SRC/AGENTS.md" ]; then
-    echo "error: config/opencode.jsonc or config/AGENTS.md is missing" >&2
+if [ ! -f "$SRC/opencode.jsonc" ] || [ ! -f "$SRC/AGENTS.md" ] || \
+   [ ! -f "$SRC/unlimited/opencode/opencode.jsonc" ] || [ ! -f "$SRC/unlimited/bin/opencode-unlimited" ]; then
+    echo "error: normal or unlimited OpenCode configuration is missing" >&2
     exit 1
 fi
 if ! command -v opencode >/dev/null 2>&1; then
@@ -34,6 +37,8 @@ mkdir -p "$BACKUP"
 for entry in opencode.jsonc opencode.json AGENTS.md agents commands skills cli.json; do
     [ -e "$DEST/$entry" ] && cp -a "$DEST/$entry" "$BACKUP/" || true
 done
+[ ! -e "$UNLIMITED_DEST" ] || cp -a "$UNLIMITED_DEST" "$BACKUP/opencode-unlimited-profile"
+[ ! -e "$UNLIMITED_WRAPPER" ] || cp -a "$UNLIMITED_WRAPPER" "$BACKUP/opencode-unlimited"
 banner "Backed up existing state to $BACKUP"
 
 mkdir -p "$DEST/agents" "$DEST/commands" "$DEST/skills"
@@ -53,6 +58,12 @@ for skill in "$SRC/skills"/*/; do
     cp -a "$skill"/* "$DEST/skills/$name/"
 done
 banner "Installed global config, instructions, agents, commands, skills → $DEST"
+
+mkdir -p "$UNLIMITED_DEST/opencode" "$(dirname "$UNLIMITED_WRAPPER")"
+install -m 600 "$SRC/unlimited/opencode/opencode.jsonc" "$UNLIMITED_DEST/opencode/opencode.jsonc"
+install -m 644 "$SRC/unlimited/opencode/AGENTS.md" "$UNLIMITED_DEST/opencode/AGENTS.md"
+install -m 755 "$SRC/unlimited/bin/opencode-unlimited" "$UNLIMITED_WRAPPER"
+banner "Installed isolated unlimited profile → $UNLIMITED_DEST"
 
 if [ -d "$WORKSPACE" ]; then
     ws_file="$WORKSPACE/opencode.jsonc"
@@ -78,6 +89,7 @@ banner "Done. OpenCode is preconfigured:"
 echo '    default    build → deepseek-v4.1-flash#high'
 echo '    cheap      free SubQ subagents; quick/maintenance → hy4-flash#none'
 echo '    escalation /escalate → kimi-k3.1-pro#max (manual only)'
+echo '    unlimited  opencode-unlimited (standalone; all prompts disabled)'
 echo '    commands   /review /commit /issue <n> /design /escalate'
 echo '    skills     debugging commits tests release'
 echo '    mcp        context7 · deepwiki · github(disabled)'

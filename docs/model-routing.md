@@ -1,6 +1,6 @@
 # Model routing on OpenCode Go
 
-Verified on **2026-12-12** against:
+Verified on **2026-12-16** against:
 
 - <https://opencode.ai/docs/console/go/>
 - <https://opencode.ai/docs/console/api/models/>
@@ -27,10 +27,12 @@ Prices are USD per 1M tokens. “Monthly value” is `go.monthly_usage.go`, not 
 
 | Model | Input | Output | Cached read | Monthly value | Privacy |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `deepseek-v4.1-flash` | $0.15 | $0.60 | $0.003 | $100 | No training; ZDR* |
+| `deepseek-v4.1-flash` (1214) | $0.15 | $0.60 | $0.003 | $100 | No training; ZDR* |
 | `hy4-flash` | $0.07 | $0.281 | $0.003 | $100 | No training; 0-day retention |
 | `kimi-k3.1-pro` | $2.00 | $10.00 | $0.20 | $60 | No training; 0-day retention |
 | `subq-savant-1.4-free` | $0 | $0 | $0 | `null` (free) | No training; **not ZDR** |
+
+The Go selector `opencode-go/deepseek-v4.1-flash` now resolves to canonical model `deepseek/deepseek-v4.1-flash-1214` (released December 14, 2026). The selector and `#high` variant are unchanged; the 1017 release is no longer the resolved default.
 
 \* DeepSeek's current ZDR agreement is documented through December 31, 2026. Global regions must be enabled where required. DeepSeek has a 2× price multiplier on weekdays during 01:00–04:00 and 06:00–10:00 UTC.
 
