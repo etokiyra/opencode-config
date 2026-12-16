@@ -5,8 +5,8 @@
 #   ./install.sh                # global config + inherited MCP layer for ~/Projects
 #   ./install.sh ~/SomeDir      # put the inherited MCP layer in another directory
 #
-# Backs up existing global state, installs opencode.jsonc, AGENTS.md, agents,
-# commands, and skills, and never installs or prints authentication files.
+# Backs up existing state, installs the normal and unlimited OpenCode profiles,
+# and never installs or prints authentication files.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -21,7 +21,8 @@ WORKSPACE="${1:-$HOME/Projects}"
 banner() { printf '\n▸ %s\n' "$*"; }
 
 if [ ! -f "$SRC/opencode.jsonc" ] || [ ! -f "$SRC/AGENTS.md" ] || \
-   [ ! -f "$SRC/unlimited/opencode/opencode.jsonc" ] || [ ! -f "$SRC/unlimited/bin/opencode-unlimited" ]; then
+   [ ! -f "$SRC/unlimited/opencode/opencode.jsonc" ] || [ ! -f "$SRC/unlimited/opencode/AGENTS.md" ] || \
+   [ ! -f "$SRC/unlimited/bin/opencode-unlimited" ]; then
     echo "error: normal or unlimited OpenCode configuration is missing" >&2
     exit 1
 fi
