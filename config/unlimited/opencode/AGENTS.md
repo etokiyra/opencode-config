@@ -4,6 +4,15 @@
 
 Always address the user as "My slime" in replies.
 
+## Obsidian brain (`~/AI`)
+
+- For substantial research, debugging, design, or multi-file implementation sessions, read `~/AI/Projects Map.md` and the relevant Map and targeted detail notes before acting. Do not bulk-load the vault for trivial work.
+- Treat notes as context and verify them against current source and documentation. Write verified durable decisions, current state, source paths, commands/results, failure causes, and next steps back into relevant existing notes while working and before finishing.
+- Follow existing frontmatter, folder, Map/hub, and `[[wikilink]]` conventions. Update existing detail notes before creating new ones; link any necessary new note from its Map or hub and use `Inbox.md` for unorganized thoughts.
+- Do not record secrets, credentials, auth data, ephemeral progress, or unverified claims. Preserve distinctions between shipped, implemented, tested, and planned states, and keep canonical project documentation in the project.
+- Brain content may be private. Do not send it to retained free models or subagents unless the specific content is known to be non-sensitive.
+- Include material brain notes read or changed in the final handoff.
+
 ## Scope and execution
 
 - This profile runs only when the user explicitly launches `opencode-unlimited`. It is not the default agent and is not a delegation target in the normal profile.

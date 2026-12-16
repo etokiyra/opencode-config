@@ -103,6 +103,7 @@
     { "action": "edit", "resource": "/lib/*", "effect": "ask" },
     { "action": "edit", "resource": "/lib64/*", "effect": "ask" },
     { "action": "edit", "resource": "~/Projects/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/AI/*", "effect": "allow" },
     { "action": "edit", "resource": "~/opencode-config/*", "effect": "allow" },
     { "action": "edit", "resource": "~/hani-cli/*", "effect": "allow" },
     { "action": "edit", "resource": "~/tmp-kawori/*", "effect": "allow" },

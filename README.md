@@ -134,6 +134,8 @@ The same `external_directory` check covers reads and edits, so it cannot by itse
 
 `AGENTS.md` requires source/doc inspection before claims, implementation rather than suggestion-only responses, minimal convention-preserving changes, targeted cheap delegation, real test/build/lint verification, `git status`/`git diff` review, appropriate local commits without another prompt, and accurate handoffs. It forbids automatic Kimi escalation and requires explicit approval before push, deploy, publish, tag/release, external merge, or production changes.
 
+For substantial sessions, agents also use the Obsidian brain at `~/AI`: locate context through `Projects Map.md` and targeted project notes, then write verified durable knowledge back using the vault's existing note and linking conventions. Normal agents may edit `~/AI/` without an external-directory prompt. Private brain content must stay off retained free-model routes unless it is known to be non-sensitive.
+
 ## Customizing
 
 - Keep machine-independent global behavior in `config/`.

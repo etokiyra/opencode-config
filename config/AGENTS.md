@@ -28,6 +28,16 @@ slime".
 - Load an applicable skill or command when its description matches the task. Prefer purpose-built OpenCode tools over ad hoc shell equivalents, run independent calls in parallel when useful, and use focused subagents for bounded work that saves primary context.
 - Treat these tools as optional leverage, not a checklist: choose the smallest toolset that completes the task accurately without unnecessary network calls, prompts, or context growth.
 
+## Obsidian brain (`~/AI`)
+
+- For substantial research, debugging, design, or multi-file implementation sessions, use the Obsidian vault at `~/AI` as both input and living memory. Read `~/AI/Projects Map.md` to locate the relevant project, then read only its Map and targeted detail notes; do not bulk-load the vault or reread notes unnecessarily. Trivial or self-contained requests do not require vault access.
+- Treat the brain as useful context, not authoritative proof. Verify technical claims against the current source, project documentation, and live official documentation before acting on them.
+- While working and before finishing, write verified durable knowledge back into the relevant existing notes: decisions, current state, source paths, important commands/results, failure causes, and concrete next steps. Preserve the distinctions between shipped, implemented, tested, and planned states.
+- Follow the vault's existing frontmatter, naming, folder, Map/hub, and `[[wikilink]]` conventions. Prefer updating an existing detail note over creating a redundant one. Create a new note only for durable knowledge that has no suitable home, and link it from the relevant Map or hub; use `Inbox.md` for thoughts that need later organization.
+- Do not record secrets, credentials, private keys, tokens, auth data, ephemeral progress, speculation presented as fact, or content already documented redundantly elsewhere. Keep canonical project documentation in the project; the brain supplements it rather than replacing it.
+- Brain content may be private. Do not send it to retained free models or SubQ subagents unless the specific content is known to be non-sensitive; use the main session or a paid ZDR route for private notes.
+- Include any brain notes read or changed in the final handoff when they materially affected the work.
+
 ## Changes and verification
 
 - Run the relevant narrow tests first, then the nearest affected build or suite when warranted. Run applicable formatters and linters. Investigate failures and report pre-existing or unrelated failures rather than hiding, weakening, or masking them.
